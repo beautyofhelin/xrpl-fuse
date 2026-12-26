@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>XRPL 14-Day Fuse: live amendment voting on the XRP Ledger</title>
+  <meta name="description" content="A live view of XRP Ledger amendment voting: which amendments hold an 80% validator majority, when their 14-day countdown started, and when they are due to activate.">
+  <meta name="theme-color" content="#0a0c0f">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="XRPL 14-Day Fuse">
+  <meta property="og:description" content="Live XRP Ledger amendment voting and the 14-day countdown to activation, read straight from the ledger.">
+  <meta property="og:image" content="https://beautyofhelin.github.io/xrpl-fuse/social.png">
+  <meta property="og:url" content="https://beautyofhelin.github.io/xrpl-fuse/">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="XRPL 14-Day Fuse">
+  <meta name="twitter:description" content="Live XRP Ledger amendment voting and the 14-day countdown to activation, read straight from the ledger.">
+  <meta name="twitter:image" content="https://beautyofhelin.github.io/xrpl-fuse/social.png">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="vendor/fonts/inter-latin.woff" as="font" type="font/woff" crossorigin>
+  <link rel="preload" href="vendor/fonts/plex-mono-400.woff" as="font" type="font/woff" crossorigin>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip" href="#fuse">Skip to the countdown</a>
+
+  <header class="top">
+    <div class="wrap top-in">
+      <a class="brand" href="./" aria-label="XRPL 14-Day Fuse, home">
+        <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><rect x="1.5" y="1.5" width="21" height="21" rx="3" /><path d="M6 16.5 10 12l3 2.5L18 7.5" /><circle cx="18" cy="7.5" r="1.6" /></svg>
+        <span class="brand-name">XRPL 14-Day Fuse</span>
+        <span class="brand-sub">Amendment consensus monitor</span>
+      </a>
+      <div class="top-right">
+        <span id="source-badge" class="badge badge-wait" data-state="loading"><span class="dot" aria-hidden="true"></span><span id="source-text">Loading</span></span>
+        <button id="refresh" class="btn btn-ghost" type="button">Refresh</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero" aria-labelledby="hero-title">
+      <p class="eyebrow">XRP Ledger Mainnet</p>
+      <h1 id="hero-title">Amendment voting, and the 14 days before a change goes live.</h1>
+      <p class="lede">Validators vote on each proposed change to the XRP Ledger. Once an amendment has yes votes from at least 80% of trusted validators, the ledger records the time. It turns on 14 days later, and only if that majority holds the whole time. If support drops below the threshold, the majority is cleared and the clock starts over.</p>
+    </section>
+
+    <section class="stats" aria-label="Mainnet consensus summary">
+      <div class="stat">
+        <span class="stat-k">Validated ledger</span>
+        <span class="stat-v mono" id="st-ledger">—</span>
+        <span class="stat-s mono" id="st-close">—</span>
+      </div>
+      <div class="stat">
+        <span class="stat-k">Majority threshold</span>
+        <span class="stat-v mono" id="st-quorum">—</span>
+        <span class="stat-s" id="st-quorum-s">80% of trusted validators, rounded up</span>
+      </div>
+      <div class="stat">
+        <span class="stat-k">In 14-day window</span>
+        <span class="stat-v mono accent-em" id="st-fuse">—</span>
+        <span class="stat-s">holding a majority</span>
+      </div>
+      <div class="stat">
+        <span class="stat-k">Voting</span>
+        <span class="stat-v mono accent-am" id="st-voting">—</span>
+        <span class="stat-s" id="st-voting-s">not enabled, below threshold</span>
+      </div>
+      <div class="stat">
+        <span class="stat-k">Enabled</span>
+        <span class="stat-v mono" id="st-enabled">—</span>
+        <span class="stat-s">active on the ledger</span>
+      </div>
+    </section>
+
+    <section id="fuse" class="section" aria-labelledby="fuse-title">
+      <div class="section-h">
+        <h2 id="fuse-title">The 14-Day Fuse</h2>
+        <p class="section-d">Amendments that currently hold a majority on the ledger.</p>
+      </div>
+      <div id="fuse-list" class="fuse-list" aria-live="polite">
+        <div class="panel empty">Reading the ledger…</div>
+      </div>
+    </section>
+
+    <section id="simulator" class="section" aria-labelledby="sim-title">
+      <div class="section-h">
+        <h2 id="sim-title">Validator flip simulator</h2>
+        <p class="section-d">Move yes votes up or down and see what happens to the threshold and the 14-day clock. Nothing here is sent anywhere.</p>
+      </div>
+      <div class="panel sim">
+        <div class="sim-controls">
+          <label class="field">
+            <span class="field-k">Amendment</span>
+            <select id="sim-select" class="select"></select>
+          </label>
+          <div class="field">
+            <div class="field-row">
+              <label class="field-k" for="sim-range">Yes votes (simulated)</label>
+              <output id="sim-out" class="mono sim-out" for="sim-range">—</output>
+            </div>
+            <input id="sim-range" class="range" type="range" min="0" max="35" step="1" value="0" aria-describedby="sim-scale">
+            <div class="sim-scale mono" id="sim-scale"><span>0</span><span id="sim-scale-max">35</span></div>
+          </div>
+          <div class="sim-steps">
+            <button id="sim-minus" class="btn" type="button" aria-label="One yes vote fewer">−1 vote</button>
+            <button id="sim-plus" class="btn" type="button" aria-label="One yes vote more">+1 vote</button>
+            <button id="sim-reset" class="btn btn-ghost" type="button">Back to current</button>
+          </div>
+        </div>
+        <div class="sim-view">
+          <div class="sim-bars" id="sim-bars" aria-hidden="true"></div>
+          <div class="sim-legend mono" aria-hidden="true"><span><i class="sw sw-yes"></i>yes</span><span><i class="sw sw-thr"></i>threshold</span></div>
+          <div id="sim-result" class="sim-result" role="status" aria-live="polite"></div>
+          <dl class="kv sim-kv">
+            <div><dt>Current on ledger</dt><dd class="mono" id="sim-current">—</dd></div>
+            <div><dt>Threshold</dt><dd class="mono" id="sim-threshold">—</dd></div>
+            <div><dt>Simulated share</dt><dd class="mono" id="sim-share">—</dd></div>
+          </dl>
+        </div>
+      </div>
+    </section>
+
+    <section id="explorer" class="section" aria-labelledby="ex-title">
+      <div class="section-h">
+        <h2 id="ex-title">Amendment explorer</h2>
+        <p class="section-d" id="ex-count">—</p>
+      </div>
+      <div class="toolbar">
+        <div class="tabs" role="tablist" aria-label="Filter amendments">
+          <button class="tab" role="tab" type="button" data-tab="all" aria-selected="true">All <span class="tab-n mono" data-n="all"></span></button>
+          <button class="tab" role="tab" type="button" data-tab="fuse" aria-selected="false">14-Day Window <span class="tab-n mono" data-n="fuse"></span></button>
+          <button class="tab" role="tab" type="button" data-tab="voting" aria-selected="false">Voting <span class="tab-n mono" data-n="voting"></span></button>
+          <button class="tab" role="tab" type="button" data-tab="enabled" aria-selected="false">Enabled <span class="tab-n mono" data-n="enabled"></span></button>
+          <button class="tab" role="tab" type="button" data-tab="vetoed" aria-selected="false">Vetoed <span class="tab-n mono" data-n="vetoed"></span></button>
+        </div>
+        <div class="tools">
+          <label class="search">
+            <span class="sr">Search by name or hash</span>
+            <input id="search" type="search" placeholder="Search name or hash" autocomplete="off" spellcheck="false">
+          </label>
+          <label class="sort">
+            <span class="sr">Sort</span>
+            <select id="sort" class="select">
+              <option value="status">Sort: status, then votes</option>
+              <option value="votes">Sort: most yes votes</option>
+              <option value="name">Sort: name A–Z</option>
+              <option value="enabled">Sort: recently enabled</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <div class="panel table-panel">
+        <table class="table" id="table">
+          <colgroup><col class="c-name"><col class="c-status"><col class="c-votes"><col class="c-bar"><col class="c-when"><col class="c-open"></colgroup>
+          <thead>
+            <tr>
+              <th scope="col">Amendment</th>
+              <th scope="col">Status</th>
+              <th scope="col" class="num">Yes votes</th>
+              <th scope="col" class="col-bar">Support</th>
+              <th scope="col" class="col-when">Date</th>
+              <th scope="col"><span class="sr">Details</span></th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <p id="no-results" class="empty" hidden>No amendment matches that filter.</p>
+      </div>
+      <p class="note">Yes votes come from validator vote tallies published by XRPScan. For amendments that are not enabled yet, they are current. For enabled amendments, they are the figures recorded around activation, so they can show an older validator count. Obsolete amendments are ones newer servers no longer vote for.</p>
+    </section>
+
+    <section id="verify" class="section" aria-labelledby="verify-title">
+      <details class="panel verifier" id="verifier">
+        <summary>
+          <span class="verifier-t" id="verify-title">Verify the data yourself</span>
+          <span class="verifier-s">Live JSON-RPC responses, timings and the raw ledger object</span>
+        </summary>
+        <div class="verifier-b">
+          <dl class="kv verify-kv" id="verify-kv"></dl>
+          <p class="note">Public nodes answer the <span class="mono">feature</span> method without vote counts, because vote details are admin-only. That is why yes votes are read from XRPScan. The majority start time, the enabled list and the ledger number come straight from the ledger.</p>
+          <div class="raw-tabs" role="tablist" aria-label="Raw responses">
+            <button class="tab" role="tab" type="button" data-raw="ledger_entry" aria-selected="true">ledger_entry (Amendments)</button>
+            <button class="tab" role="tab" type="button" data-raw="feature" aria-selected="false">feature</button>
+            <button class="tab" role="tab" type="button" data-raw="server_info" aria-selected="false">server_info</button>
+            <button class="tab" role="tab" type="button" data-raw="vote_tallies" aria-selected="false">vote tallies</button>
+          </div>
+          <pre class="raw mono" id="raw" tabindex="0" aria-label="Raw response"></pre>
+          <p class="note">Try it from a terminal:</p>
+          <pre class="raw raw-cmd mono" tabindex="0">curl -s -X POST https://xrplcluster.com -H 'Content-Type: application/json' \
+  -d '{"method":"ledger_entry","params":[{"amendments":true,"ledger_index":"validated"}]}'</pre>
+        </div>
+      </details>
+    </section>
+
+    <section class="section rules" aria-labelledby="rules-title">
+      <div class="section-h"><h2 id="rules-title">How the rules work</h2></div>
+      <ol class="rule-list">
+        <li><span class="rule-n mono">01</span><div><strong>Voting.</strong> Trusted validators signal which amendments they support. The threshold is 80% of trusted validations, rounded up.</div></li>
+        <li><span class="rule-n mono">02</span><div><strong>Majority.</strong> When yes votes reach the threshold, the ledger adds the amendment to the <span class="mono">Majorities</span> list with the close time of that ledger.</div></li>
+        <li><span class="rule-n mono">03</span><div><strong>14 days.</strong> The amendment is enabled once a flag ledger closes at least 14 days (1,209,600 seconds) after that time, if the majority still holds.</div></li>
+        <li><span class="rule-n mono">04</span><div><strong>Reset.</strong> If support falls below the threshold, the majority is removed. Reaching it again starts a new 14-day period.</div></li>
+      </ol>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap foot-in">
+      <p>Ledger data from the public <a href="https://xrplcluster.com" rel="noopener">xrplcluster.com</a> node. Vote tallies from <a href="https://xrpscan.com/amendments" rel="noopener">XRPScan</a>. Amendment descriptions from the <a href="https://xrpl.org/resources/known-amendments" rel="noopener">XRP Ledger documentation</a>. Not affiliated with Ripple or the XRPL Foundation.</p>
+      <p><a href="https://github.com/beautyofhelin/xrpl-fuse" rel="noopener">Source on GitHub</a> · MIT License</p>
+    </div>
+  </footer>
+
+  <div id="drawer-backdrop" class="backdrop" hidden></div>
+  <aside id="drawer" class="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title" hidden tabindex="-1">
+    <div class="drawer-h">
+      <div>
+        <p class="eyebrow" id="drawer-status">—</p>
+        <h2 id="drawer-title" class="drawer-title">—</h2>
+      </div>
+      <button id="drawer-close" class="btn btn-ghost" type="button" aria-label="Close details">Close</button>
+    </div>
+    <div class="drawer-b" id="drawer-body"></div>
+  </aside>
+
+  <noscript><p class="wrap">This page needs JavaScript to read live ledger data.</p></noscript>
+  <script type="module" src="src/app.js"></script>
+</body>
+</html>
